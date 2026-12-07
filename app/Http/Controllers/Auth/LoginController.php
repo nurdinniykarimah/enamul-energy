@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,24 +41,56 @@ class LoginController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
+            $this->logFailure($credentials['email']);
 
-            throw ValidationException::withMessages([
-                'email' => 'Email atau password salah.',
-            ]);
+            throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
+        }
+
+        $approval = $request->user()->approval_status ?? 'approved';
+
+        if ($approval !== 'approved') {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages(['email' => $approval === 'pending'
+                ? 'Pendaftaran Anda masih menunggu persetujuan Administrasi. Anda dapat masuk setelah akun disetujui.'
+                : 'Pendaftaran Anda ditolak. Hubungi Administrasi bila ini keliru.']);
+        }
+
+        if ($request->user()->isBlocked()) {
+            Auth::logout();
+            $this->logFailure($credentials['email']);
+
+            throw ValidationException::withMessages(['email' => 'Akun Anda tidak aktif. Hubungi Administrasi.']);
         }
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        AuditLog::record('Login', $request->user());
 
         return redirect()->intended(route('dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        AuditLog::record('Logout', $request->user());
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    private function logFailure(string $email): void
+    {
+        AuditLog::create([
+            'action' => 'Login gagal',
+            'entity' => 'users',
+            'entity_id' => User::where('email', $email)->value('id') ?? 0,
+            'after' => ['email' => Str::limit($email, 100)],
+            'ip_address' => request()->ip(),
+        ]);
     }
 }

@@ -1,0 +1,13 @@
+CARA MENGGANTI GAMBAR
+=====================
+Salin gambar Anda ke folder ini (public/images) dengan nama di bawah. Format yang dikenali:
+png, jpg, jpeg, webp, svg (urutan itu). Tidak perlu mengubah kode.
+
+logo.png              Logo perusahaan (persegi, min. 256x256). Tampil di login, sidebar, favicon.
+logo-putih.png        Logo versi terang untuk latar biru tua (sidebar). Bila tidak ada, dipakai logo biasa.
+hero-login.jpg        Foto sisi kiri halaman login/daftar (potret, min. 900x1000).
+banner-dashboard.jpg  Banner atas dashboard (lebar, min. 1400x320).
+foto.png              Gambar pengganti bila foto bukti belum ada.
+avatar.png            Foto profil bawaan.
+
+Setelah mengganti, tekan Ctrl+F5 di browser. Gambar yang belum diganti memakai placeholder di folder placeholder/.

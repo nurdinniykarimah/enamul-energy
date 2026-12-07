@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Attendance;
 use App\Support\DashboardData;
+use App\Support\Modules\Registry;
 use App\Support\PageData;
+use App\Support\Streak;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -15,6 +17,7 @@ class PageController extends Controller
         $slug = $request->route()->getName();
         $page = config("menu.$slug");
         $user = $request->user();
+        $module = Registry::get($slug);
 
         $data = [
             'slug' => $slug,
@@ -24,6 +27,11 @@ class PageController extends Controller
             'date' => (string) $request->query('tanggal'),
             'paginator' => null,
             'rows' => $page['rows'] ?? [],
+            'hasDate' => false,
+            'module' => $module,
+            'canCreate' => $module?->canCreate($user) ?? false,
+            'records' => [],
+            'rowActions' => [],
         ];
 
         if ($slug === 'dashboard') {
@@ -31,13 +39,11 @@ class PageController extends Controller
         }
 
         if ($slug === 'absensi-saya') {
-            $data['today'] = DB::table('schedules as s')
-                ->join('work_locations as l', 'l.id', '=', 's.work_location_id')
-                ->leftJoin('attendances as a', 'a.schedule_id', '=', 's.id')
-                ->where('s.employee_id', $user->employee?->id ?? 0)
-                ->where('s.work_date', today()->toDateString())
-                ->select('s.*', 'l.name as location', 'a.check_in_at', 'a.check_out_at')
-                ->first();
+            $self = $user->employee?->id ?? 0;
+            $from = today()->subDays(29);
+            $data['slots'] = $self ? Attendance::slots($self) : collect();
+            $data['streakDates'] = Streak::dates($from, today());
+            $data['streakRows'] = $self ? Streak::rows([$self], $from, today()) : [];
         }
 
         if ($definition = PageData::for($slug, $user)) {
@@ -56,8 +62,16 @@ class PageController extends Controller
             }
 
             $data['paginator'] = $query->paginate(15)->withQueryString();
-            $data['rows'] = $data['paginator']->getCollection()->map($definition['row'])->all();
+            $items = $data['paginator']->getCollection();
+            $data['records'] = $items->all();
+            $data['rows'] = $items->map($definition['row'])->all();
             $data['hasDate'] = (bool) $definition['dateColumn'];
+
+            if ($module) {
+                foreach ($items as $i => $rec) {
+                    $data['rowActions'][$i] = $module->actions($user, $rec);
+                }
+            }
         }
 
         return view($page['view'] ?? 'pages.module', $data);

@@ -12,10 +12,11 @@
                 @csrf
                 @if ($employee->exists) @method('PUT') @endif
 
+                <p class="small text-secondary">ID karyawan: {{ $employee->employee_code ?? 'dibuat otomatis saat disimpan (EE-YYYY-NNNN)' }}</p>
+
                 <div class="row g-3">
                     @foreach ([
-                        ['employee_code', 'ID Karyawan', 'text', true, 'col-md-4'],
-                        ['name', 'Nama Lengkap', 'text', true, 'col-md-8'],
+                        ['name', 'Nama Lengkap', 'text', true, 'col-12'],
                         ['position', 'Jabatan', 'text', true, 'col-md-4'],
                         ['join_date', 'Tanggal Bergabung', 'date', true, 'col-md-4'],
                         ['phone', 'No. HP', 'tel', false, 'col-md-4'],

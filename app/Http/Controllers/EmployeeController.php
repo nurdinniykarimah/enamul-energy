@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Http\Requests\EmployeeRequest;
 use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\User;
 use App\Support\Scope;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
@@ -45,7 +49,7 @@ class EmployeeController extends Controller
     {
         $employee = DB::transaction(function () use ($request) {
             $employee = Employee::create($request->validated());
-            AuditLog::record('Tambah karyawan', $employee, null, $request->validated());
+            AuditLog::record('Tambah karyawan', $employee, null, ['employee_code' => $employee->employee_code, 'name' => $employee->name]);
 
             return $employee;
         });
@@ -78,19 +82,52 @@ class EmployeeController extends Controller
 
             $before = array_intersect_key($employee->getRawOriginal(), $changes);
             $employee->save();
-            AuditLog::record('Ubah karyawan', $employee, $before, $changes);
+            // Alamat dan No. HP tidak disalin ke log, cukup dicatat bahwa nilainya berubah.
+            $hidden = array_flip(['phone', 'address']);
+            $mask = fn (array $values) => array_replace($values, array_map(fn () => '(diubah)', array_intersect_key($values, $hidden)));
+            AuditLog::record('Ubah karyawan', $employee, $mask($before), $mask($changes));
         });
 
         return redirect()->route('karyawan.show', $employee)->with('success', 'Perubahan berhasil disimpan.');
     }
 
-    public function toggleStatus(Employee $employee): RedirectResponse
+    public function toggleStatus(Request $request, Employee $employee): RedirectResponse
     {
-        DB::transaction(function () use ($employee) {
-            $before = $employee->is_active;
-            $employee->is_active = ! $before;
-            $employee->save();
-            AuditLog::record('Ubah status karyawan', $employee, ['is_active' => $before], ['is_active' => ! $before]);
+        $account = $employee->user;
+
+        abort_if($account && $account->is($request->user()), 403, 'Anda tidak dapat mengubah status kerja Anda sendiri.');
+        abort_if($account && in_array($account->role, [Role::Direktur, Role::Komisaris], true), 403, 'Status ini tidak dapat diubah dari akun Anda.');
+
+        $data = $request->validate([
+            'employment_status' => ['required', Rule::in(array_keys(Employee::STATUSES))],
+            'status_effective_date' => ['required', 'date'],
+            'reason' => ['required', 'string', 'max:500'],
+        ], [
+            'required' => 'Status, tanggal efektif, dan alasan wajib diisi.',
+            'date' => 'Tanggal efektif tidak valid.',
+            'in' => 'Status tidak dikenal.',
+            'max' => 'Alasan terlalu panjang.',
+        ]);
+
+        // Pengaktifan kembali berlaku seketika, jadi tanggalnya tidak boleh di masa depan.
+        if ($data['employment_status'] === 'active' && Carbon::parse($data['status_effective_date'])->isAfter(today())) {
+            throw ValidationException::withMessages(['status_effective_date' => 'Tanggal pengaktifan tidak boleh di masa depan.']);
+        }
+
+        DB::transaction(function () use ($data, $employee) {
+            $before = ['employment_status' => $employee->employment_status];
+
+            $employee->forceFill([
+                'employment_status' => $data['employment_status'],
+                'status_effective_date' => $data['status_effective_date'],
+                'is_active' => $data['employment_status'] === 'active'
+                    || Carbon::parse($data['status_effective_date'])->isAfter(today()),
+            ])->save();
+
+            AuditLog::record('Ubah status karyawan', $employee, $before, [
+                'employment_status' => $data['employment_status'],
+                'status_effective_date' => $data['status_effective_date'],
+            ], $data['reason']);
         });
 
         return redirect()->route('karyawan.show', $employee)->with('success', 'Status karyawan diperbarui.');
@@ -100,6 +137,8 @@ class EmployeeController extends Controller
     {
         // Akun yang belum tertaut, ditambah akun milik karyawan yang sedang diubah.
         $users = User::query()
+            ->where(fn ($query) => $query->whereNotIn('role', [Role::Direktur->value, Role::Komisaris->value])
+                ->when($employee->user_id, fn ($q) => $q->orWhere('id', $employee->user_id)))
             ->where(fn ($query) => $query->whereDoesntHave('employee')
                 ->when($employee->user_id, fn ($q) => $q->orWhere('id', $employee->user_id)))
             ->orderBy('name')

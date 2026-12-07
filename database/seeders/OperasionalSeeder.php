@@ -42,6 +42,11 @@ class OperasionalSeeder extends Seeder
     private function fill(): void
     {
         $this->employee('Bambang Wirawan', 'Direktur', Role::Direktur);
+
+        $komisaris = User::firstOrNew(['email' => 'komisaris@example.test']);
+        if (! $komisaris->exists) {
+            $komisaris->forceFill(['name' => 'Hendro Kusumo', 'password' => Str::random(32), 'role' => Role::Komisaris, 'is_active' => true])->save();
+        }
         $this->employee('Ratna Kusumawati', 'Staf Administrasi', Role::Admin);
         $this->employee('Yulia Permatasari', 'Staf Keuangan', Role::Keuangan);
 
@@ -97,7 +102,7 @@ class OperasionalSeeder extends Seeder
 
     private function employee(string $name, string $position, ?Role $role = null): Employee
     {
-        $code = sprintf('EEU-%03d', ++$this->sequence);
+        $this->sequence++;
         $user = null;
 
         if ($role) {
@@ -113,7 +118,6 @@ class OperasionalSeeder extends Seeder
         }
 
         $data = [
-            'employee_code' => $code,
             'name' => $name,
             'position' => $position,
             'phone' => sprintf('0800-1000-%03d', $this->sequence),
@@ -133,7 +137,7 @@ class OperasionalSeeder extends Seeder
             return $existing;
         }
 
-        $employee = Employee::firstOrCreate(['employee_code' => $code], $data);
+        $employee = Employee::firstOrCreate(['name' => $name], $data);
 
         if ($user && ! $employee->user_id) {
             $employee->update(['user_id' => $user->id]);

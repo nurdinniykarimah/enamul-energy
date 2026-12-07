@@ -2,9 +2,9 @@
 
 namespace App\Support;
 
-use App\Enums\Role;
 use App\Models\User;
 use Carbon\Carbon;
+use App\Enums\Role;
 use Illuminate\Support\Facades\DB;
 
 /** Query tabel untuk tiap halaman daftar, sudah dibatasi sesuai pengguna. */
@@ -48,7 +48,8 @@ class PageData
                     ->select('l.*', 'c.name as client')->orderBy('l.code');
 
                 return $define($query, ['l.code', 'l.name', 'c.name'], null, fn ($r) => [
-                    $r->code, $r->name, $r->client, $r->address, $r->contact_name, $r->is_active ? 'Aktif' : 'Nonaktif',
+                    $r->code, $r->name, $r->client, $r->address, $r->contact_name,
+                    $r->latitude !== null ? round($r->latitude, 5).', '.round($r->longitude, 5).' ('.$r->radius_m.' m)' : 'Belum diatur', $r->is_active ? 'Aktif' : 'Nonaktif',
                 ]);
 
             case 'penempatan':
@@ -100,7 +101,7 @@ class PageData
 
                     return $define($query, ['l.name', 't.status'], 's.work_date', fn ($r) => [
                         $date($r->work_date), $r->location, $r->shift_name, $clock($r->check_in_at), $clock($r->check_out_at),
-                        $late($r->late_minutes), $label($r->status),
+                        $late($r->late_minutes), Attendance::geoLabel($r->in_geo), $r->status === 'hadir' ? Labels::status($r->verification_status) : Labels::status($r->status),
                     ]);
                 }
 
@@ -108,7 +109,7 @@ class PageData
 
                 return $define($query, ['e.name', 'l.name', 't.status'], 's.work_date', fn ($r) => [
                     $date($r->work_date), $r->employee, $r->location, $r->shift_name, $clock($r->check_in_at), $clock($r->check_out_at),
-                    $r->status === 'hadir' ? $late($r->late_minutes) : $label($r->status), $label($r->verification_status),
+                    $r->status === 'hadir' ? $late($r->late_minutes) : Labels::status($r->status), Attendance::geoLabel($r->in_geo), Labels::status($r->verification_status),
                 ]);
 
             case 'koreksi-absensi':
@@ -119,7 +120,7 @@ class PageData
                     ->select('t.*', 'e.name as employee', 's.work_date')->orderByDesc('s.work_date')->orderBy('t.id');
 
                 return $define($query, ['e.name', 't.reason', 't.status'], 's.work_date', fn ($r) => [
-                    $date($r->work_date), $r->employee, $time($r->requested_check_in), $time($r->requested_check_out), $r->reason, $label($r->status),
+                    $date($r->work_date), $r->employee, $time($r->requested_check_in), $time($r->requested_check_out), $r->reason, Labels::status($r->status),
                 ]);
 
             case 'izin':
@@ -129,7 +130,7 @@ class PageData
                     ->select('t.*', 'e.name as employee', 'p.name as substitute')->orderByDesc('t.start_date')->orderBy('t.id');
 
                 return $define($query, ['e.name', 't.category', 't.status'], 't.start_date', fn ($r) => [
-                    $r->employee, $date($r->start_date), $date($r->end_date), $label($r->category), $r->substitute ?? '-', $label($r->status),
+                    $r->employee, $date($r->start_date), $date($r->end_date), Labels::category($r->category), $r->substitute ?? '-', Labels::status($r->status),
                 ]);
 
             case 'pengganti':
@@ -139,7 +140,7 @@ class PageData
                     ->select('t.*', 'e.name as employee', 'p.name as substitute', 'l.name as location')->orderByDesc('t.work_date')->orderBy('t.id');
 
                 return $define($query, ['e.name', 'p.name', 'l.name'], 't.work_date', fn ($r) => [
-                    $date($r->work_date), $r->employee, $r->substitute, $r->location, $r->reason, $label($r->verification_status),
+                    $date($r->work_date), $r->employee, $r->substitute, $r->location, $r->reason, Labels::status($r->verification_status),
                 ]);
 
             case 'lembur':
@@ -149,22 +150,18 @@ class PageData
 
                 return $define($query, ['e.name', 'l.name', 't.status'], 't.work_date', fn ($r) => [
                     $date($r->work_date), $r->employee, $r->location, $time($r->start_time), $time($r->end_time),
-                    (int) abs(Carbon::parse($r->start_time)->diffInMinutes(Carbon::parse($r->end_time))).' menit', $label($r->status),
+                    $r->actual_start ? 'Aktual '.$time($r->actual_start).'-'.$time($r->actual_end) : (int) abs(Carbon::parse($r->start_time)->diffInMinutes(Carbon::parse($r->end_time))).' menit', Labels::status($r->status),
                 ]);
 
             case 'transport-backup':
                 $query = $withEmployee('backup_assignments')
                     ->join('work_locations as a', 'a.id', '=', 't.from_location_id')
                     ->join('work_locations as b', 'b.id', '=', 't.to_location_id')
-                    ->select('t.*', 'e.name as employee', 'a.name as origin', 'b.name as target')->orderByDesc('t.work_date')->orderBy('t.id');
+                    ->leftJoin('transport_rates as tr', 'tr.work_location_id', '=', 't.to_location_id')
+                    ->select('t.*', 'e.name as employee', 'a.name as origin', 'b.name as target', 'tr.amount as rate')->orderByDesc('t.work_date')->orderBy('t.id');
 
                 return $define($query, ['e.name', 'a.name', 'b.name'], 't.work_date', fn ($r) => [
-                    $date($r->work_date), $r->employee, $r->origin, $r->target, '-', $label($r->status),
-                ]);
-
-            case 'pengguna':
-                return $define(DB::table('users')->orderBy('name'), ['name', 'email'], null, fn ($r) => [
-                    $r->name, $r->email, Role::from($r->role)->label(), $r->is_active ? 'Aktif' : 'Nonaktif',
+                    $date($r->work_date), $r->employee, $r->origin, $r->target, in_array($user->role, [Role::Keuangan, Role::Direktur, Role::Admin], true) ? ($r->rate !== null ? Labels::rupiah($r->rate) : 'Belum diatur') : '-', Labels::status($r->status),
                 ]);
         }
 

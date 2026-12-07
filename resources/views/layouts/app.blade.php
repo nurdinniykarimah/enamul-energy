@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') - {{ config('app.name') }}</title>
+    <link rel="icon" href="{{ \App\Support\Img::url('logo') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
@@ -21,10 +22,21 @@
                 </div>
             @endif
 
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
             @yield('content')
         </main>
 
-        <footer class="px-4 pb-3 small text-secondary">PT Enamul Energy Management System - versi pengembangan</footer>
+        <footer class="px-4 pb-3 small text-secondary d-flex align-items-center gap-2">
+            <img src="{{ \App\Support\Img::url('logo') }}" alt="" width="18" height="18" class="rounded">
+            {{ \App\Support\Setting::get('company_name') }} - Sistem Manajemen Karyawan dan Operasional
+        </footer>
     </div>
 </div>
 
