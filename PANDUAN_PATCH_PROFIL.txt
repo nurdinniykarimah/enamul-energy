@@ -1,0 +1,15 @@
+PATCH PROFIL SAYA - NAMA KEPEGAWAIAN
+
+Perubahan:
+- Nilai pada baris "Nama kepegawaian" di halaman Profil Saya sekarang mengikuti nama akun pengguna yang sedang login (users.name).
+- Nama master data karyawan (employees.name) tidak diubah.
+- Ditambahkan feature test untuk memastikan perilaku tersebut.
+
+Penerapan:
+Ekstrak ZIP ini ke root proyek Laravel dengan opsi overwrite/replace file yang ada.
+Lalu jalankan:
+  php artisan optimize:clear
+  php artisan test --filter=ProfilSayaTest
+
+Jika ingin menjalankan seluruh suite:
+  php artisan test

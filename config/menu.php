@@ -43,13 +43,19 @@ return [
         'group' => 'Data Master', 'title' => 'Data Karyawan', 'access' => $master, 'custom' => true,
         'desc' => 'Data induk karyawan.',
     ],
+    'klien-lokasi' => [
+        'group' => 'Data Master', 'title' => 'Klien & Lokasi Penempatan', 'custom' => true,
+        'access' => $master + ['karyawan' => 'lihat'],
+        'desc' => 'Data klien beserta seluruh lokasi kerja dalam satu tampilan.',
+    ],
+    // Slug lama dipertahankan untuk proses CRUD dan relasi internal, tetapi tidak lagi ditampilkan sebagai menu terpisah.
     'klien' => [
-        'group' => 'Data Master', 'title' => 'Data Klien', 'access' => $master,
+        'group' => 'Data Master', 'title' => 'Data Klien', 'access' => $master, 'hidden' => true,
         'desc' => 'Organisasi pengguna jasa.',
         'columns' => ['Kode', 'Nama Organisasi', 'Jenis', 'PIC', 'No. Kontak', 'Status'],
     ],
     'lokasi' => [
-        'group' => 'Data Master', 'title' => 'Lokasi Penempatan', 'access' => $master + ['karyawan' => 'lihat'],
+        'group' => 'Data Master', 'title' => 'Lokasi Penempatan', 'access' => $master + ['karyawan' => 'lihat'], 'hidden' => true,
         'desc' => 'Lokasi kerja milik klien.',
         'columns' => ['Kode', 'Nama Lokasi', 'Klien', 'Alamat', 'PIC Lokasi', 'Koordinat (radius)', 'Status'],
     ],

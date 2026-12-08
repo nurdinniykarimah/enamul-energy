@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'openstreetmap' => [
+        'tile_url' => env('OSM_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'nominatim_search_url' => env('NOMINATIM_SEARCH_URL', 'https://nominatim.openstreetmap.org/search'),
+    ],
+
 ];

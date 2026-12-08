@@ -29,7 +29,7 @@ class ModuleController extends Controller
 
         $data = $this->validated($request, $module, null);
 
-        return redirect()->route($slug)->with('success', $module->save($request->user(), $data, null, $request));
+        return redirect()->route($this->indexRoute($slug))->with('success', $module->save($request->user(), $data, null, $request));
     }
 
     public function edit(Request $request, string $slug, int $id): View
@@ -49,7 +49,7 @@ class ModuleController extends Controller
 
         $data = $this->validated($request, $module, $rec);
 
-        return redirect()->route($slug)->with('success', $module->save($request->user(), $data, $rec, $request));
+        return redirect()->route($this->indexRoute($slug))->with('success', $module->save($request->user(), $data, $rec, $request));
     }
 
     public function act(Request $request, string $slug, int $id, string $action): RedirectResponse
@@ -78,6 +78,12 @@ class ModuleController extends Controller
         abort_unless($rec->attachment && Storage::disk('local')->exists($rec->attachment), 404, 'Lampiran tidak ditemukan.');
 
         return Storage::disk('local')->download($rec->attachment);
+    }
+
+    /** Kembalikan CRUD klien/lokasi ke halaman gabungan setelah disimpan. */
+    private function indexRoute(string $slug): string
+    {
+        return in_array($slug, ['klien', 'lokasi'], true) ? 'klien-lokasi' : $slug;
     }
 
     private function module(Request $request, string $slug): Module

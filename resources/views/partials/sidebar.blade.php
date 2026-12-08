@@ -1,6 +1,6 @@
 @php
     $menu = collect(config('menu'))
-        ->filter(fn ($page, $slug) => auth()->user()->accessTo($slug))
+        ->filter(fn ($page, $slug) => ! ($page['hidden'] ?? false) && auth()->user()->accessTo($slug))
         ->groupBy('group', preserveKeys: true);
 @endphp
 

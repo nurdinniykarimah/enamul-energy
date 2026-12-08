@@ -36,9 +36,9 @@ class LokasiModule extends BaseModule
             ['name' => 'contact_name', 'label' => 'PIC Lokasi', 'col' => 3],
             ['name' => 'name', 'label' => 'Nama Lokasi', 'col' => 12, 'required' => true],
             ['name' => 'address', 'label' => 'Alamat', 'type' => 'textarea', 'col' => 12],
-            ['name' => 'latitude', 'label' => 'Latitude', 'type' => 'number', 'step' => 'any', 'col' => 4, 'help' => 'Contoh: -6.2088000'],
-            ['name' => 'longitude', 'label' => 'Longitude', 'type' => 'number', 'step' => 'any', 'col' => 4, 'help' => 'Contoh: 106.8456000'],
-            ['name' => 'radius_m', 'label' => 'Radius geofence (meter)', 'type' => 'number', 'col' => 4, 'required' => true, 'value' => $rec?->radius_m ?? Setting::int('default_radius_m')],
+            ['name' => 'latitude', 'label' => 'Latitude', 'type' => 'number', 'step' => 'any', 'col' => 4, 'help' => 'Terisi otomatis saat Anda memilih titik pada peta atau menggunakan GPS.'],
+            ['name' => 'longitude', 'label' => 'Longitude', 'type' => 'number', 'step' => 'any', 'col' => 4, 'help' => 'Terisi otomatis saat Anda memilih titik pada peta atau menggunakan GPS.'],
+            ['name' => 'radius_m', 'label' => 'Radius absensi (meter)', 'type' => 'number', 'col' => 4, 'required' => true, 'value' => $rec?->radius_m ?? Setting::int('default_radius_m'), 'help' => 'Lingkaran radius akan terlihat pada peta sebagai gambaran area absensi.'],
         ];
     }
 

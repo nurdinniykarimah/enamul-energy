@@ -41,52 +41,61 @@ class OperasionalSeeder extends Seeder
 
     private function fill(): void
     {
-        $this->employee('Bambang Wirawan', 'Direktur', Role::Direktur);
+        $this->employee('M. Syaiful Saleh', 'Direktur', Role::Direktur);
 
-        $komisaris = User::firstOrNew(['email' => 'komisaris@example.test']);
+        $komisaris = User::firstOrNew(['email' => 'komisaris@enamulenergyutama.com']);
         if (! $komisaris->exists) {
-            $komisaris->forceFill(['name' => 'Hendro Kusumo', 'password' => Str::random(32), 'role' => Role::Komisaris, 'is_active' => true])->save();
+            $komisaris->forceFill(['name' => 'Fadhillah', 'password' => Str::random(32), 'role' => Role::Komisaris, 'is_active' => true])->save();
         }
-        $this->employee('Ratna Kusumawati', 'Staf Administrasi', Role::Admin);
-        $this->employee('Yulia Permatasari', 'Staf Keuangan', Role::Keuangan);
+        $this->employee('Sintia', 'Staf Administrasi', Role::Admin);
+        $this->employee('Syahfurah Syaiful', 'Staf Keuangan', Role::Keuangan);
 
         $supervisors = [
             $this->employee('Agus Setiawan', 'Supervisor Lapangan', Role::Supervisor),
-            $this->employee('Dewi Anggraini', 'Supervisor Lapangan'),
+            $this->employee('Dewi Anggraini', 'Supervisor Lapangan', Role::Supervisor),
+            $this->employee('Bambang Setiawan', 'Supervisor Lapangan', Role::Supervisor),
+            $this->employee('Rina Puspita', 'Supervisor Lapangan', Role::Supervisor),
         ];
 
         $leaders = [
             $this->employee('Rudi Hartono', 'Leader Lapangan', Role::Leader),
-            $this->employee('Siti Nurhaliza Putri', 'Leader Lapangan'),
-            $this->employee('Hendra Gunawan', 'Leader Lapangan'),
-            $this->employee('Maya Lestari', 'Leader Lapangan'),
+            $this->employee('Siti Nurhaliza Putri', 'Leader Lapangan', Role::Leader),
+            $this->employee('Hendra Gunawan', 'Leader Lapangan', Role::Leader),
+            $this->employee('Maya Lestari', 'Leader Lapangan', Role::Leader),
+            $this->employee('Dian Pratama', 'Leader Lapangan', Role::Leader),
+            $this->employee('Fajar Ramadhan', 'Leader Lapangan', Role::Leader),
+            $this->employee('Nadia Safitri', 'Leader Lapangan', Role::Leader),
+            $this->employee('Rizky Maulana', 'Leader Lapangan', Role::Leader),
+            $this->employee('Putri Anggraini', 'Leader Lapangan', Role::Leader),
+            $this->employee('Yusuf Hidayat', 'Leader Lapangan', Role::Leader),
         ];
 
-        $cleaners = [$this->employee('Andi Pratama', 'Cleaning Service', Role::Karyawan)];
-
+        $cleaners = [];
         foreach ([
-            'Budi Santoso', 'Citra Ayu Wulandari', 'Dimas Saputra', 'Eka Rahmawati', 'Fajar Nugroho',
-            'Gita Puspitasari', 'Hadi Firmansyah', 'Indah Safitri', 'Joko Susanto', 'Kartika Sari',
-            'Lukman Hakim', 'Mega Utami', 'Nanda Kurniawan', 'Oktavia Ningsih', 'Putra Ramadhan',
-            'Rina Marlina', 'Surya Adi Wijaya', 'Tia Anjani', 'Umar Fauzi', 'Vina Oktaviani',
-            'Wahyu Hidayat', 'Yanti Kusuma', 'Zainal Arifin',
+            'Andi Pratama', 'Budi Santoso', 'Citra Ayu Wulandari', 'Dimas Saputra', 'Eka Rahmawati',
+            'Fajar Nugroho', 'Gita Puspitasari', 'Hadi Firmansyah', 'Indah Safitri', 'Joko Susanto',
+            'Kartika Sari', 'Lukman Hakim', 'Mega Utami', 'Nanda Kurniawan', 'Oktavia Ningsih',
+            'Putra Ramadhan', 'Rina Marlina', 'Surya Adi Wijaya', 'Tia Anjani', 'Umar Fauzi',
         ] as $name) {
-            $cleaners[] = $this->employee($name, 'Cleaning Service');
+            $cleaners[] = $this->employee($name, 'Cleaning Service', Role::Karyawan);
         }
 
         $locations = $this->clientsAndLocations();
         $teams = [];
 
         foreach ($locations as $i => $location) {
-            $supervisor = $supervisors[intdiv($i, 2)];
-            $team = array_merge([$leaders[$i]], array_slice($cleaners, $i * 6, 6));
+            // Pola cakupan: Supervisor 1 menangani lokasi 1-3,
+            // Supervisor 2 lokasi 4-6, Supervisor 3 lokasi 7-9,
+            // dan Supervisor 4 lokasi 10.
+            $supervisor = $supervisors[intdiv($i, 3)];
+            $team = array_merge([$leaders[$i]], array_slice($cleaners, $i * 2, 2));
             $teams[$i] = $team;
 
             foreach ($team as $member) {
                 $this->insert('assignments', [
                     'employee_id' => $member->id,
                     'work_location_id' => $location,
-                    'leader_id' => $member->is($leaders[$i]) ? null : $leaders[$i]->id,
+                    'leader_id' => $leaders[$i]->id,
                     'supervisor_id' => $supervisor->id,
                     'start_date' => $member->join_date->toDateString(),
                     'status' => 'aktif',
@@ -106,12 +115,17 @@ class OperasionalSeeder extends Seeder
         $user = null;
 
         if ($role) {
-            $user = User::firstOrNew(['email' => "{$role->value}@example.test"]);
+            $domain = in_array($role, [Role::Komisaris, Role::Direktur, Role::Admin, Role::Keuangan], true)
+                ? 'enamulenergyutama.com'
+                : 'gmail.com';
+            $email = Str::slug($name, '.').'@'.$domain;
+            $user = User::firstOrNew(['email' => $email]);
 
             if (! $user->exists) {
                 $user->forceFill(['name' => $name, 'password' => Str::random(32), 'role' => $role, 'is_active' => true]);
-            } elseif (Str::endsWith($user->name, ' Demo')) {
+            } else {
                 $user->name = $name;
+                $user->role = $role;
             }
 
             $user->save();
@@ -150,28 +164,42 @@ class OperasionalSeeder extends Seeder
     {
         $locations = [];
 
-        foreach ([
-            ['KL-001', 'PT Cakrawala Media Nusantara', 'Media', 'Gedung Redaksi Cakrawala', 'Anton Wijaya'],
-            ['KL-002', 'RS Harapan Sentosa', 'Rumah Sakit', 'Gedung Rawat Inap Harapan Sentosa', 'dr. Melinda Sari'],
-            ['KL-003', 'Universitas Bina Cendekia', 'Kampus', 'Kampus Utama Bina Cendekia', 'Prasetyo Utomo'],
-            ['KL-004', 'PT Graha Mitra Persada', 'Perkantoran', 'Menara Graha Mitra', 'Lina Hartati'],
-        ] as $i => [$code, $name, $type, $site, $contact]) {
+        $clientSites = [
+            ['KL-001', 'PT Cakrawala Media Nusantara', 'Media', 'Anton Wijaya', [
+                'Gedung Redaksi Cakrawala', 'Studio Produksi Cakrawala', 'Gudang Distribusi Cakrawala',
+            ]],
+            ['KL-002', 'RS Harapan Sentosa', 'Rumah Sakit', 'dr. Melinda Sari', [
+                'Gedung Rawat Inap Harapan Sentosa', 'Gedung Rawat Jalan Harapan Sentosa', 'Gedung Administrasi Harapan Sentosa',
+            ]],
+            ['KL-003', 'Universitas Bina Cendekia', 'Kampus', 'Prasetyo Utomo', [
+                'Kampus Utama Bina Cendekia', 'Perpustakaan Bina Cendekia',
+            ]],
+            ['KL-004', 'PT Graha Mitra Persada', 'Perkantoran', 'Lina Hartati', [
+                'Menara Graha Mitra', 'Gedung Annex Graha Mitra',
+            ]],
+        ];
+
+        $locationSequence = 0;
+        foreach ($clientSites as $clientIndex => [$code, $name, $type, $contact, $sites]) {
             $client = $this->insert('clients', [
                 'code' => $code,
                 'name' => $name,
                 'type' => $type,
-                'address' => 'Jl. Kenanga Raya No. '.($i + 10).', Jakarta',
+                'address' => 'Jl. Kenanga Raya No. '.($clientIndex + 10).', Jakarta',
                 'contact_name' => $contact,
-                'contact_phone' => sprintf('0800-2000-%03d', $i + 1),
+                'contact_phone' => sprintf('0800-2000-%03d', $clientIndex + 1),
             ]);
 
-            $locations[] = $this->insert('work_locations', [
-                'client_id' => $client,
-                'code' => sprintf('LK-%03d', $i + 1),
-                'name' => $site,
-                'address' => 'Jl. Kenanga Raya No. '.($i + 10).', Jakarta',
-                'contact_name' => $contact,
-            ]);
+            foreach ($sites as $site) {
+                $locationSequence++;
+                $locations[] = $this->insert('work_locations', [
+                    'client_id' => $client,
+                    'code' => sprintf('LK-%03d', $locationSequence),
+                    'name' => $site,
+                    'address' => 'Jl. Kenanga Raya No. '.($clientIndex + 10).', Jakarta',
+                    'contact_name' => $contact,
+                ]);
+            }
         }
 
         return $locations;
@@ -186,7 +214,7 @@ class OperasionalSeeder extends Seeder
 
             foreach ($teams as $i => $team) {
                 foreach ($team as $n => $member) {
-                    [$shift, $start, $end] = $n < 4 ? ['Pagi', '06:00:00', '14:00:00'] : ['Siang', '14:00:00', '22:00:00'];
+                    [$shift, $start, $end] = $n < 2 ? ['Pagi', '06:00:00', '14:00:00'] : ['Siang', '14:00:00', '22:00:00'];
 
                     $schedule = $this->insert('schedules', [
                         'employee_id' => $member->id,
@@ -287,9 +315,9 @@ class OperasionalSeeder extends Seeder
     private function overtimeAndBackup(array $locations, array $teams): void
     {
         foreach ($teams as $i => $team) {
-            // Satu pengajuan izin mendatang per tim, masih menunggu pemeriksaan.
+            // Satu pengajuan izin mendatang per tim.
             $this->insert('leave_requests', [
-                'employee_id' => $team[2]->id,
+                'employee_id' => $team[1]->id,
                 'start_date' => today()->addDays(3 + $i)->toDateString(),
                 'end_date' => today()->addDays(3 + $i)->toDateString(),
                 'category' => 'izin',
@@ -298,8 +326,9 @@ class OperasionalSeeder extends Seeder
             ]);
 
             foreach ([2, 5, 9] as $k => $daysAgo) {
+                $member = $team[1 + ($k % (count($team) - 1))];
                 $this->insert('overtimes', [
-                    'employee_id' => $team[$k + 1]->id,
+                    'employee_id' => $member->id,
                     'work_location_id' => $locations[$i],
                     'work_date' => today()->subDays($daysAgo)->toDateString(),
                     'start_time' => '14:00:00',
@@ -310,7 +339,7 @@ class OperasionalSeeder extends Seeder
             }
 
             $this->insert('backup_assignments', [
-                'employee_id' => $team[4]->id,
+                'employee_id' => $team[1]->id,
                 'from_location_id' => $locations[$i],
                 'to_location_id' => $locations[($i + 1) % count($locations)],
                 'work_date' => today()->subDays(4 + $i)->toDateString(),

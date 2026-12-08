@@ -1,0 +1,34 @@
+PATCH PERBAIKAN ISOLASI PHPUnit + DataOperasionalTest
+
+Penyebab:
+- OperasionalSeeder berhenti jika tabel clients sudah berisi data apa pun.
+- Jika test memakai database lokal yang sudah berisi klien, akun fixture tidak pernah dibuat.
+- Tes lalu gagal ketika mencari akun berdasarkan role.
+- PHPUnit sebelumnya tidak memaksa environment database sehingga environment variable/config cache lokal bisa mengarahkan test ke MariaDB.
+
+Isi patch:
+1. phpunit.xml
+   - Mengaktifkan tests/bootstrap.php.
+   - Memaksa APP_ENV=testing dan DB_CONNECTION=sqlite, DB_DATABASE=:memory:, DB_URL kosong.
+2. tests/bootstrap.php
+   - Mengatur environment pengujian sebelum Laravel boot.
+   - Menghapus hanya bootstrap/cache/config.php (cache hasil generate) agar konfigurasi MariaDB lokal tidak bocor ke test.
+3. tests/Feature/DataOperasionalTest.php
+   - Memastikan driver yang dipakai benar-benar SQLite.
+   - Memastikan seeder membuat akun Direktur/Karyawan dan klien fixture.
+   - Memberikan pesan error yang jelas bila fixture tidak tersedia.
+4. database/seeders/OperasionalSeeder.php
+   - Jika tabel clients sudah berisi data di environment testing, seeder gagal dengan pesan penyebab, bukan diam-diam berhenti.
+   - Di environment local, perilaku pencegahan duplikasi yang lama tetap dipertahankan.
+
+Cara menerapkan (PowerShell):
+Set-Location "$env:USERPROFILE\Herd\enamul-energy"
+Expand-Archive "$env:USERPROFILE\Downloads\patch-isolasi-test-operasional.zip" -DestinationPath . -Force
+php artisan optimize:clear
+php artisan test --filter=DataOperasionalTest
+php artisan test
+
+Catatan keamanan:
+- Test akan menggunakan SQLite in-memory, bukan database MariaDB aplikasi.
+- Tidak menjalankan migration atau seeder pada database operasional MariaDB.
+- Jangan menghapus atau mengganti file .env.

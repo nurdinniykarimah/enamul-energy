@@ -1,0 +1,18 @@
+PATCH PERBAIKAN DataOperasionalTest
+
+Isi patch:
+- tests/Feature/DataOperasionalTest.php
+
+Perubahan:
+1. Akun test dicari berdasarkan role, bukan email example.test yang sudah tidak digunakan oleh OperasionalSeeder.
+2. Pengujian pembatasan akses memakai Citra Ayu Wulandari sebagai karyawan di lokasi lain (data tersebut memang dibuat oleh OperasionalSeeder), bukan Zainal Arifin yang tidak ada di fixture.
+3. Tidak ada perubahan aplikasi, database, migration, maupun data pengguna.
+
+Cara memasang dari PowerShell:
+Set-Location "$env:USERPROFILE\Herd\enamul-energy"
+Expand-Archive "$env:USERPROFILE\Downloads\patch-test-data-operasional.zip" -DestinationPath . -Force
+php artisan test --filter=DataOperasionalTest
+php artisan test
+
+Catatan:
+Patch hanya memperbaiki fixture/pencarian data pada automated test. Jika masih ada test gagal setelah ini, periksa pesan kegagalan berikutnya secara terpisah.

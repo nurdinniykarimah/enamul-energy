@@ -1,0 +1,31 @@
+PATCH EMAIL GMAIL DAN 10 LOKASI PENEMPATAN
+
+PERUBAHAN
+1. Email seluruh akun dengan peran Supervisor Lapangan, Leader Lapangan, dan Karyawan diubah menjadi @gmail.com.
+2. Akun Komisaris, Direktur, Administrasi (role admin), dan Keuangan tidak diubah domainnya. Pada database yang sudah menerapkan patch sebelumnya, akun tersebut tetap menggunakan @enamulenergyutama.com.
+3. Sistem memastikan tersedia minimal 10 lokasi penempatan. Lokasi tambahan dibuat di bawah klien yang sudah ada; alamat dan PIC mengikuti data klien dan dapat disunting admin.
+4. Setiap lokasi memiliki satu Leader Lapangan.
+5. Setiap Supervisor menangani maksimal tiga lokasi: lokasi 1-3 oleh Supervisor 1, lokasi 4-6 oleh Supervisor 2, lokasi 7-9 oleh Supervisor 3, dan lokasi 10 oleh Supervisor 4.
+6. Akun tambahan Leader dan Supervisor memakai nama orang yang wajar untuk data simulasi. Nama karyawan yang sudah ada tidak diubah. Pastikan identitas simulasi dikonfirmasi sebelum dipakai sebagai data operasional resmi.
+7. Penugasan aktif diperbarui agar anggota pada setiap lokasi berada di bawah leader dan supervisor yang ditetapkan. Riwayat assignment yang sudah berakhir tidak dihapus.
+8. Halaman Klien & Lokasi Penempatan menampilkan nama Leader dan Supervisor per lokasi.
+9. Seeder data demo juga diselaraskan menjadi 10 lokasi, 10 leader, 4 supervisor, dan alamat login akun lapangan @gmail.com.
+
+CARA MEMASANG
+1. Backup database terlebih dahulu.
+2. Ekstrak ZIP ke root proyek Laravel.
+3. Jalankan:
+   php artisan optimize:clear
+   php artisan migrate --force
+   php artisan test
+
+KREDENSIAL AKUN BARU
+Jika migration membuat akun Leader/Supervisor tambahan, kredensial sementara disimpan di:
+   storage/app/private/akun-tambahan-lokasi.csv
+File tersebut tidak berada di public/ dan harus dibagikan secara privat kepada pemilik akun.
+
+CATATAN EMAIL
+Perubahan domain di kolom email database tidak otomatis membuat mailbox Gmail yang benar-benar aktif. Pastikan alamat Gmail yang digunakan memang dimiliki/dibuat oleh karyawan apabila sistem nantinya mengirim email verifikasi, reset password, atau notifikasi melalui email.
+
+CATATAN LOKASI
+Migration menambah lokasi hingga jumlahnya minimal 10 dan tidak menghapus lokasi lama, jadwal, absensi, maupun riwayat penempatan. Jika database sudah memiliki lebih dari 10 lokasi, data tambahan dipertahankan untuk menghindari kehilangan riwayat.

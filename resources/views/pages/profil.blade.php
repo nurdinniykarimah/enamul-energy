@@ -13,7 +13,7 @@
                 <dt class="col-sm-3">Peran</dt><dd class="col-sm-9">{{ auth()->user()->role->label() }}</dd>
                 @if ($employee = auth()->user()->employee)
                     <dt class="col-sm-3">ID Karyawan</dt><dd class="col-sm-9">{{ $employee->employee_code }}</dd>
-                    <dt class="col-sm-3">Nama kepegawaian</dt><dd class="col-sm-9">{{ $employee->name }}</dd>
+                    <dt class="col-sm-3">Nama kepegawaian</dt><dd class="col-sm-9">{{ auth()->user()->name }}</dd>
                     <dt class="col-sm-3">Jabatan</dt><dd class="col-sm-9">{{ $employee->position }}</dd>
                     <dt class="col-sm-3">Bergabung</dt><dd class="col-sm-9">{{ $employee->join_date->translatedFormat('d F Y') }}</dd>
                     <dt class="col-sm-3">No. HP</dt><dd class="col-sm-9">{{ $employee->phone ?: '-' }}</dd>

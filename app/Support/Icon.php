@@ -34,7 +34,7 @@ class Icon
 
     public const BY_SLUG = [
         'dashboard' => 'home', 'profil-saya' => 'user', 'absensi-saya' => 'clock', 'jadwal-saya' => 'calendar', 'slip-saya' => 'file',
-        'karyawan' => 'users', 'klien' => 'building', 'lokasi' => 'pin', 'penempatan' => 'briefcase', 'jadwal' => 'calendar',
+        'karyawan' => 'users', 'klien' => 'building', 'klien-lokasi' => 'building', 'lokasi' => 'pin', 'penempatan' => 'briefcase', 'jadwal' => 'calendar',
         'pemantauan-absensi' => 'eye', 'koreksi-absensi' => 'edit', 'izin' => 'file', 'pengganti' => 'repeat', 'lembur' => 'moon',
         'transport-backup' => 'truck', 'bukti-kerja' => 'camera', 'penggajian' => 'wallet', 'profil-gaji' => 'card', 'aturan-gaji' => 'sliders',
         'laporan' => 'chart', 'laporan-gaji' => 'chart', 'pengguna' => 'shield', 'pengaturan' => 'cog', 'riwayat-aktivitas' => 'history',

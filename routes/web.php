@@ -7,6 +7,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\GajiMasterController;
 use App\Http\Controllers\JadwalSalinController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\KlienLokasiController;
+use App\Http\Controllers\LokasiGeocodingController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PayrollController;
@@ -59,6 +61,14 @@ Route::middleware('auth')->group(function () {
                 Route::get('/{employee}', 'show')->whereNumber('employee')->name('karyawan.show');
             });
         });
+
+        // Satu halaman untuk mengelola klien beserta lokasi penempatannya.
+        Route::get('/klien-lokasi', [KlienLokasiController::class, 'index'])
+            ->middleware('page:klien-lokasi')->name('klien-lokasi');
+
+        // Pencarian alamat hanya dapat digunakan pengelola data lokasi.
+        Route::get('/lokasi/geocode', LokasiGeocodingController::class)
+            ->middleware('page:lokasi,kelola')->name('lokasi.geocode');
 
         // Absensi, formulir modul, dan aksi persetujuan
         Route::post('/absensi/check-in', [AbsensiController::class, 'checkIn'])->middleware('page:absensi-saya,ajukan')->name('absensi.checkin');

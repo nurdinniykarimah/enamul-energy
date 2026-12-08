@@ -86,3 +86,32 @@ Artisan::command('gaji:contoh {--yes : Konfirmasi}', function () {
 
     $this->info("$made profil gaji contoh dan tarif transport contoh dibuat. Ganti dengan data resmi lewat menu Profil Gaji dan Komponen & Aturan Gaji.");
 })->purpose('Mengisi nilai gaji CONTOH untuk demo (local saja, opsional)');
+
+
+Artisan::command('demo:siapkan-3-bulan {--yes : Lewati konfirmasi interaktif}', function () {
+    if (! app()->environment(['local', 'testing'])) {
+        $this->error('Perintah ini hanya boleh dijalankan pada environment local/testing.');
+
+        return 1;
+    }
+
+    $from = today()->subMonthsNoOverflow(3)->toDateString();
+    $to = today()->toDateString();
+
+    if (! $this->option('yes') && ! $this->confirm("Perintah ini akan mengisi data SIMULASI untuk periode {$from} sampai {$to} dan memperbarui seluruh alamat ke Sumatera Utara. Lanjutkan?")) {
+        $this->warn('Tidak ada perubahan data.');
+
+        return 1;
+    }
+
+    $exitCode = $this->call('db:seed', [
+        '--class' => \Database\Seeders\DemoOperasionalTigaBulanSeeder::class,
+        '--force' => true,
+    ]);
+
+    if ($exitCode !== 0) {
+        $this->error('Pembuatan data demo gagal. Periksa pesan error di atas; transaksi seeder akan dibatalkan.');
+    }
+
+    return $exitCode;
+})->purpose('Membuat data demo operasional tiga bulan di Sumatera Utara (local/testing saja)');

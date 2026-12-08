@@ -1,0 +1,47 @@
+PATCH PETA INTERAKTIF LOKASI PENEMPATAN - ENAMUL ENERGY
+
+FITUR
+1. Peta interaktif Leaflet pada form Tambah Lokasi dan Ubah Lokasi.
+2. Cari nama tempat/alamat di Indonesia; pilih hasilnya untuk mengisi alamat dan koordinat.
+3. Klik peta untuk memilih titik, atau geser pin untuk mengoreksi titik.
+4. Tombol GPS menggunakan lokasi perangkat setelah admin memberi izin browser.
+5. Lingkaran radius pada peta mengikuti nilai Radius absensi (meter).
+6. Tombol Hapus Titik mengosongkan koordinat tanpa menghapus data lokasi.
+7. Pencarian alamat melewati endpoint Laravel, cache selama 7 hari, dan dibatasi maksimal
+   satu permintaan baru per detik secara global untuk aplikasi ini.
+
+CARA MEMASANG
+1. Buat backup folder proyek dan database terlebih dahulu.
+2. Ekstrak ZIP ini ke folder utama proyek Laravel, misalnya:
+   C:\Users\NAMA\Herd\enamul-energy
+3. Pilih Replace/Timpa bila Windows menanyakan file yang sama.
+4. Jalankan:
+
+   php artisan optimize:clear
+   php artisan test
+
+Tidak ada migration database baru dan tidak perlu npm install atau npm run build.
+
+CATATAN PENGGUNAAN
+- Peta Leaflet dan tile OpenStreetMap membutuhkan koneksi internet.
+- GPS browser memerlukan izin lokasi dan konteks aman (HTTPS atau localhost).
+- Pencarian alamat dibatasi ke Indonesia dan dilakukan hanya setelah tombol Cari Alamat ditekan.
+- Bila pencarian alamat sedang dibatasi atau tidak tersedia, admin masih dapat memilih titik
+  langsung pada peta atau menggunakan GPS.
+- Koordinat tetap dapat diedit manual sebagai jalur cadangan jika pustaka peta gagal dimuat.
+- Letakkan pin di gerbang/titik masuk karyawan, bukan sekadar tengah gedung.
+- Periksa radius absensi sebelum menyimpan lokasi.
+
+FILE YANG DITAMBAHKAN/DIUBAH
+- app/Http/Controllers/LokasiGeocodingController.php
+- routes/web.php
+- app/Support/Modules/LokasiModule.php
+- resources/views/modul/lokasi-geo.blade.php
+- tests/Feature/LokasiPetaTest.php
+- config/services.php
+
+PENYEDIA PETA
+- Library peta: Leaflet 1.9.4 (CDN jsDelivr).
+- Peta dasar: OpenStreetMap.
+- Pencarian alamat: Nominatim OpenStreetMap.
+- Atribusi OpenStreetMap ditampilkan pada peta.
